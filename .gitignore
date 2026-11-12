@@ -1,0 +1,34 @@
+# Maven
+target/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Logs — не размещать на портале
+log/
+*.log
+
+# CLI results and local input containing credentials
+output/
+commands.jsonl
+
+# Backups
+backups/
+*.dump
+*.backup
+
+# OS
+.DS_Store
+Thumbs.db

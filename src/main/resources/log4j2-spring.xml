@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration status="WARN">
+    <Properties>
+        <Property name="PATTERN">
+            %d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%t] [requestId=%X{requestId}] %c{1.} - %msg%n
+        </Property>
+    </Properties>
+
+    <Appenders>
+        <RollingFile name="RollingFile"
+                     fileName="log/log.txt"
+                     filePattern="log/archive/log-%d{yyyy-MM-dd}-%i.txt.gz">
+
+            <PatternLayout pattern="${PATTERN}"/>
+
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+                <SizeBasedTriggeringPolicy size="10 MB"/>
+            </Policies>
+
+            <DefaultRolloverStrategy max="10">
+                <Delete basePath="log/archive" maxDepth="1">
+                    <IfFileName glob="log-*.txt.gz"/>
+                    <IfLastModified age="P30D"/>
+                </Delete>
+            </DefaultRolloverStrategy>
+        </RollingFile>
+    </Appenders>
+
+    <Loggers>
+        <Logger name="ru.medanalytics" level="debug"/>
+
+        <!-- Не выводим SQL-параметры, токены и пароли. -->
+        <Logger name="org.hibernate.SQL" level="warn"/>
+        <Logger name="org.hibernate.orm.jdbc.bind" level="off"/>
+        <Logger name="org.springframework.security" level="warn"/>
+
+        <Root level="info">
+            <AppenderRef ref="RollingFile"/>
+        </Root>
+    </Loggers>
+</Configuration>
