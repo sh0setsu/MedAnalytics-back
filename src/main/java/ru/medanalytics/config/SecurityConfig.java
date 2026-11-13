@@ -13,6 +13,7 @@ import org.springframework.security.oauth2.server.resource.authentication.*;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.*;
 import ru.medanalytics.dto.Api;
+import org.springframework.beans.factory.annotation.Qualifier;
 
 import java.io.IOException;
 import java.time.Instant;
@@ -27,7 +28,7 @@ public class SecurityConfig {
     SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             ObjectMapper mapper,
-            CorsConfigurationSource cors
+            @Qualifier("corsConfigurationSource") CorsConfigurationSource cors
     ) throws Exception {
 
         JwtGrantedAuthoritiesConverter authorities =
