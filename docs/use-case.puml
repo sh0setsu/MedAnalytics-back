@@ -1,0 +1,59 @@
+@startuml
+left to right direction
+
+actor "Гость" as Guest
+actor "Врач" as Doctor
+actor "Статистик /\nмедсестра стационара" as Statistician
+actor "Администратор" as Admin
+
+rectangle "МедАналитика — backend MVP" {
+  usecase "Вход" as Login
+  usecase "Выход из всех сессий" as Logout
+
+  usecase "Открыть / закрыть смену" as Shift
+  usecase "Просмотреть дневной журнал" as Journal
+  usecase "Ввести / изменить услуги" as Entries
+  usecase "Рассчитать У.Е." as Units
+  usecase "Получить дневной отчет" as Daily
+
+  usecase "Ввести статистику стационара" as Ward
+  usecase "Получить квартальный /\nгодовой отчет" as Report
+  usecase "Рассчитать доли профилей" as Percent
+
+  usecase "Экспорт PDF / XLSX" as Export
+
+  usecase "Управлять пользователями" as Users
+  usecase "Сбросить пароль пользователя" as Password
+  usecase "Вести справочник услуг" as Catalog
+  usecase "Просмотреть аудит" as Audit
+}
+
+Guest --> Login
+
+Doctor --> Login
+Doctor --> Logout
+Doctor --> Shift
+Doctor --> Journal
+Doctor --> Entries
+Doctor --> Daily
+
+Statistician --> Login
+Statistician --> Logout
+Statistician --> Ward
+Statistician --> Report
+
+Admin --> Login
+Admin --> Logout
+Admin --> Users
+Admin --> Password
+Admin --> Catalog
+Admin --> Audit
+Admin --> Report
+
+Entries .> Units : <<include>>
+Report .> Percent : <<include>>
+
+Export .> Daily : <<extend>>
+Export .> Report : <<extend>>
+
+@enduml
