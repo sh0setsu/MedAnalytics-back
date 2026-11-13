@@ -14,6 +14,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.*;
 import ru.medanalytics.dto.Api;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.annotation.Primary;
 
 import java.io.IOException;
 import java.time.Instant;
@@ -24,13 +25,15 @@ import java.util.*;
 public class SecurityConfig {
 
     @Bean
-    @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
+    @ConditionalOnWebApplication(
+            type = ConditionalOnWebApplication.Type.SERVLET
+    )
     SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             ObjectMapper mapper,
-            @Qualifier("corsConfigurationSource") CorsConfigurationSource cors
+            @Qualifier("corsConfigurationSource")
+            CorsConfigurationSource cors
     ) throws Exception {
-
         JwtGrantedAuthoritiesConverter authorities =
                 new JwtGrantedAuthoritiesConverter();
 
@@ -83,6 +86,7 @@ public class SecurityConfig {
     }
 
     @Bean
+    @Primary
     CorsConfigurationSource corsConfigurationSource(
             @Value("${app.cors.origins}") String origins
     ) {
@@ -94,15 +98,19 @@ public class SecurityConfig {
                         .filter(s -> !s.isEmpty())
                         .toList()
         );
+
         configuration.setAllowedMethods(
                 List.of("GET", "POST", "PUT", "DELETE", "OPTIONS")
         );
+
         configuration.setAllowedHeaders(
                 List.of("Authorization", "Content-Type")
         );
+
         configuration.setExposedHeaders(
                 List.of("Content-Disposition", "X-Request-Id")
         );
+
         configuration.setAllowCredentials(false);
         configuration.setMaxAge(3600L);
 
@@ -110,6 +118,7 @@ public class SecurityConfig {
                 new UrlBasedCorsConfigurationSource();
 
         source.registerCorsConfiguration("/**", configuration);
+
         return source;
     }
 
