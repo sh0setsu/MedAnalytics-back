@@ -1,0 +1,449 @@
+openapi: 3.0.3
+info:
+  title: MedAnalytics API
+  version: 1.0.0
+  description: |
+    Предварительная спецификация, составленная по Spring MVC контроллерам
+    в архиве MedAnalytics-back. Не является выгрузкой springdoc.
+    Перед сдачей заменить/сверить с GET /v3/api-docs.yaml и проверить DTO,
+    параметры, роли и коды ответов на запущенном приложении.
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: Auth
+  - name: Users
+  - name: Catalog
+  - name: Workload
+  - name: Ward statistics
+  - name: Reports
+  - name: Audit
+  - name: Laboratory
+  - name: Chat
+paths:
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Вход по email и паролю
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: {type: string, format: email}
+                password: {type: string, format: password}
+      responses:
+        '200': {description: Токен и данные пользователя}
+        '400': {description: Некорректный запрос}
+        '401': {description: Неверные учётные данные}
+  /api/v1/auth/me:
+    get:
+      tags: [Auth]
+      security: [{bearerAuth: []}]
+      summary: Текущий пользователь
+      responses:
+        '200': {description: Данные текущего пользователя}
+        '401': {description: Не авторизован}
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      security: [{bearerAuth: []}]
+      summary: Выход
+      responses:
+        '204': {description: Сессия завершена}
+        '401': {description: Не авторизован}
+  /api/v1/users:
+    get:
+      tags: [Users]
+      security: [{bearerAuth: []}]
+      parameters:
+        - {$ref: '#/components/parameters/page'}
+        - {$ref: '#/components/parameters/size'}
+      responses:
+        '200': {description: Страница пользователей}
+    post:
+      tags: [Users]
+      security: [{bearerAuth: []}]
+      summary: Создать пользователя
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, description: 'Api.UserCreate; точные поля см. DTO'}
+      responses:
+        '201': {description: Пользователь создан}
+        '400': {description: Ошибка валидации}
+        '409': {description: Конфликт данных}
+  /api/v1/users/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/id'}
+    get:
+      tags: [Users]
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: Пользователь}
+        '404': {description: Не найден}
+    put:
+      tags: [Users]
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, description: 'Api.UserUpdate; точные поля см. DTO'}
+      responses:
+        '200': {description: Пользователь обновлён}
+        '400': {description: Ошибка валидации}
+        '404': {description: Не найден}
+        '409': {description: Конфликт данных/версии}
+    delete:
+      tags: [Users]
+      security: [{bearerAuth: []}]
+      responses:
+        '204': {description: Пользователь деактивирован}
+        '404': {description: Не найден}
+  /api/v1/users/{id}/password:
+    parameters:
+      - {$ref: '#/components/parameters/id'}
+    put:
+      tags: [Users]
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, description: 'Api.PasswordChange'}
+      responses:
+        '204': {description: Пароль изменён}
+        '400': {description: Ошибка валидации}
+        '404': {description: Не найден}
+  /api/v1/catalog:
+    get:
+      tags: [Catalog]
+      security: [{bearerAuth: []}]
+      parameters:
+        - {$ref: '#/components/parameters/page'}
+        - {$ref: '#/components/parameters/size'}
+      responses:
+        '200': {description: Страница элементов справочника}
+    post:
+      tags: [Catalog]
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, description: 'Api.CatalogWrite'}
+      responses:
+        '201': {description: Элемент создан}
+        '400': {description: Ошибка валидации}
+        '409': {description: Конфликт данных}
+  /api/v1/catalog/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/id'}
+    put:
+      tags: [Catalog]
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, description: 'Api.CatalogWrite'}
+      responses:
+        '200': {description: Элемент обновлён}
+        '400': {description: Ошибка валидации}
+        '404': {description: Не найден}
+        '409': {description: Конфликт данных}
+  /api/v1/shifts:
+    get:
+      tags: [Workload]
+      security: [{bearerAuth: []}]
+      parameters:
+        - {$ref: '#/components/parameters/page'}
+        - {$ref: '#/components/parameters/size'}
+      responses:
+        '200': {description: Страница смен}
+    post:
+      tags: [Workload]
+      security: [{bearerAuth: []}]
+      responses:
+        '201': {description: Смена открыта}
+        '409': {description: Смена уже существует}
+  /api/v1/shifts/{id}/close:
+    parameters:
+      - {$ref: '#/components/parameters/id'}
+    post:
+      tags: [Workload]
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: Смена закрыта}
+        '404': {description: Не найдена}
+  /api/v1/shifts/{id}/entries:
+    parameters:
+      - {$ref: '#/components/parameters/id'}
+    get:
+      tags: [Workload]
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: Записи смены}
+    post:
+      tags: [Workload]
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, description: 'Api.EntryCreate'}
+      responses:
+        '201': {description: Запись создана}
+        '400': {description: Ошибка валидации}
+  /api/v1/entries/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/id'}
+    put:
+      tags: [Workload]
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, description: 'Api.EntryUpdate'}
+      responses:
+        '200': {description: Запись обновлена}
+        '409': {description: Конфликт версии}
+    delete:
+      tags: [Workload]
+      security: [{bearerAuth: []}]
+      parameters:
+        - in: query
+          name: version
+          required: true
+          schema: {type: integer, format: int64, minimum: 0}
+      responses:
+        '204': {description: Запись удалена}
+        '409': {description: Конфликт версии}
+  /api/v1/ward-statistics:
+    get:
+      tags: [Ward statistics]
+      security: [{bearerAuth: []}]
+      parameters:
+        - {in: query, name: from, required: true, schema: {type: string, format: date}}
+        - {in: query, name: to, required: true, schema: {type: string, format: date}}
+      responses:
+        '200': {description: Статистика за период}
+    post:
+      tags: [Ward statistics]
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, description: 'Api.WardWrite'}
+      responses:
+        '201': {description: Статистика создана}
+        '400': {description: Ошибка валидации}
+        '409': {description: Конфликт данных}
+  /api/v1/ward-statistics/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/id'}
+    put:
+      tags: [Ward statistics]
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, description: 'Api.WardWrite'}
+      responses:
+        '200': {description: Статистика обновлена}
+        '404': {description: Не найдена}
+        '409': {description: Конфликт данных}
+  /api/v1/reports/daily:
+    get:
+      tags: [Reports]
+      security: [{bearerAuth: []}]
+      parameters:
+        - {in: query, name: date, required: true, schema: {type: string, format: date}}
+      responses:
+        '200': {description: Дневной отчёт}
+  /api/v1/reports/daily/export:
+    get:
+      tags: [Reports]
+      security: [{bearerAuth: []}]
+      parameters:
+        - {in: query, name: date, required: true, schema: {type: string, format: date}}
+        - {in: query, name: format, required: true, schema: {type: string, enum: [PDF, XLSX]}}
+      responses:
+        '200':
+          description: Файл отчёта
+          content:
+            application/pdf: {schema: {type: string, format: binary}}
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: {schema: {type: string, format: binary}}
+  /api/v1/reports/ward:
+    get:
+      tags: [Reports]
+      security: [{bearerAuth: []}]
+      parameters:
+        - {in: query, name: year, required: true, schema: {type: integer}}
+        - {in: query, name: quarter, required: false, schema: {type: integer, minimum: 1, maximum: 4}}
+      responses:
+        '200': {description: Отчёт по отделениям}
+  /api/v1/reports/ward/export:
+    get:
+      tags: [Reports]
+      security: [{bearerAuth: []}]
+      parameters:
+        - {in: query, name: year, required: true, schema: {type: integer}}
+        - {in: query, name: quarter, required: false, schema: {type: integer, minimum: 1, maximum: 4}}
+        - {in: query, name: format, required: true, schema: {type: string, enum: [PDF, XLSX]}}
+      responses:
+        '200': {description: Файл отчёта}
+  /api/v1/audit:
+    get:
+      tags: [Audit]
+      security: [{bearerAuth: []}]
+      parameters:
+        - {$ref: '#/components/parameters/page'}
+        - {$ref: '#/components/parameters/size'}
+      responses:
+        '200': {description: Страница событий аудита}
+  /api/v1/chat/users:
+    get:
+      tags: [Chat]
+      security: [{bearerAuth: []}]
+      parameters:
+        - {$ref: '#/components/parameters/page'}
+        - {$ref: '#/components/parameters/size'}
+      responses:
+        '200': {description: Страница активных пользователей чата}
+  /api/v1/lab/departments:
+    get:
+      tags: [Laboratory]
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: Список отделений лаборатории}
+    post:
+      tags: [Laboratory]
+      security: [{bearerAuth: []}]
+      responses:
+        '201': {description: Отделение создано}
+  /api/v1/lab/employees/{userId}/department:
+    put:
+      tags: [Laboratory]
+      security: [{bearerAuth: []}]
+      parameters:
+        - {in: path, name: userId, required: true, schema: {type: integer, format: int64}}
+      responses:
+        '200': {description: Отделение сотрудника изменено}
+  /api/v1/lab/items:
+    get:
+      tags: [Laboratory]
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: Список лабораторных материалов и оборудования}
+    post:
+      tags: [Laboratory]
+      security: [{bearerAuth: []}]
+      responses:
+        '201': {description: Элемент создан}
+  /api/v1/lab/items/{id}/active:
+    put:
+      tags: [Laboratory]
+      security: [{bearerAuth: []}]
+      parameters:
+        - {$ref: '#/components/parameters/id'}
+      responses:
+        '200': {description: Статус элемента изменён}
+  /api/v1/lab/templates:
+    get:
+      tags: [Laboratory]
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: Шаблоны исследований}
+    post:
+      tags: [Laboratory]
+      security: [{bearerAuth: []}]
+      responses:
+        '201': {description: Шаблон создан}
+  /api/v1/lab/templates/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/id'}
+    put:
+      tags: [Laboratory]
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: Шаблон обновлён}
+    delete:
+      tags: [Laboratory]
+      security: [{bearerAuth: []}]
+      responses:
+        '204': {description: Шаблон удалён}
+  /api/v1/lab/patients:
+    get:
+      tags: [Laboratory]
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: Пациенты лаборатории}
+    post:
+      tags: [Laboratory]
+      security: [{bearerAuth: []}]
+      responses:
+        '201': {description: Пациент создан}
+  /api/v1/lab/studies:
+    get:
+      tags: [Laboratory]
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: Исследования лаборатории}
+    post:
+      tags: [Laboratory]
+      security: [{bearerAuth: []}]
+      responses:
+        '201': {description: Исследование создано}
+  /api/v1/lab/studies/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/id'}
+    get:
+      tags: [Laboratory]
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: Исследование}
+  /api/v1/lab/studies/{id}/complete:
+    post:
+      tags: [Laboratory]
+      security: [{bearerAuth: []}]
+      parameters:
+        - {$ref: '#/components/parameters/id'}
+      responses:
+        '200': {description: Исследование завершено}
+  /api/v1/lab/statistics:
+    get:
+      tags: [Laboratory]
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: Статистика лаборатории}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    id:
+      in: path
+      name: id
+      required: true
+      schema: {type: integer, format: int64, minimum: 1}
+    page:
+      in: query
+      name: page
+      required: false
+      schema: {type: integer, minimum: 0, default: 0}
+    size:
+      in: query
+      name: size
+      required: false
+      schema: {type: integer, minimum: 1, maximum: 100, default: 20}

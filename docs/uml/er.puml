@@ -1,0 +1,84 @@
+@startuml
+hide circle
+skinparam linetype ortho
+
+entity app_user {
+  * id : bigint <<PK>>
+  --
+  * email : varchar <<UK>>
+  * full_name : varchar
+  * password_hash : varchar
+  * role : varchar
+  * active : boolean
+  * token_version : bigint
+  * version : bigint
+}
+
+entity catalog_item {
+  * id : bigint <<PK>>
+  --
+  * code : varchar <<UK>>
+  * name : varchar
+  * units : numeric
+  * active : boolean
+  * version : bigint
+}
+
+entity work_shift {
+  * id : bigint <<PK>>
+  --
+  * doctor_id : bigint <<FK>>
+  * work_date : date
+  * opened_at : timestamptz
+  closed_at : timestamptz
+  * version : bigint
+}
+
+entity work_entry {
+  * id : bigint <<PK>>
+  --
+  * shift_id : bigint <<FK>>
+  * catalog_item_id : bigint <<FK>>
+  * service_code : varchar
+  * service_name : varchar
+  * quantity : integer
+  * unit_value : numeric
+  * version : bigint
+}
+
+entity ward_statistic {
+  * id : bigint <<PK>>
+  --
+  * statistic_date : date
+  * department : varchar
+  * surgery_studies : integer
+  * therapy_studies : integer
+  * author_id : bigint <<FK>>
+  * version : bigint
+}
+
+entity audit_event {
+  * id : bigint <<PK>>
+  --
+  * occurred_at : timestamptz
+  actor_id : bigint <<FK>>
+  * action : varchar
+  * entity_type : varchar
+  entity_id : bigint
+}
+
+app_user ||--o{ work_shift
+work_shift ||--o{ work_entry
+catalog_item ||--o{ work_entry
+app_user ||--o{ ward_statistic
+app_user |o--o{ audit_event
+
+note bottom of work_shift
+  UNIQUE(doctor_id, work_date)
+end note
+
+note bottom of ward_statistic
+  UNIQUE(statistic_date, department)
+end note
+
+@enduml
