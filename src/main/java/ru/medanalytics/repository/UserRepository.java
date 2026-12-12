@@ -2,6 +2,8 @@ package ru.medanalytics.repository;
 
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.*;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import ru.medanalytics.domain.User;
 
 import java.util.List;
@@ -10,6 +12,8 @@ import java.util.Optional;
 public interface UserRepository extends JpaRepository<User, Long> {
 
     Optional<User> findByEmail(String email);
+
+    Slice<User> findByActiveTrueAndIdNot(Long id, Pageable pageable);
 
     boolean existsByEmail(String email);
 

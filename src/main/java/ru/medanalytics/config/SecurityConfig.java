@@ -59,6 +59,7 @@ public class SecurityConfig {
                                 "/swagger-ui/**",
                                 "/v3/api-docs/**"
                         ).permitAll()
+                        .requestMatchers(HttpMethod.GET, "/ws/chat").permitAll()
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(e -> e
