@@ -108,6 +108,34 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(ru.medanalytics.account.AccountService.InvalidToken.class)
+    ResponseEntity<Api.ErrorResponse> invalidVerificationToken(
+            HttpServletRequest request
+    ) {
+        String message = "Ссылка недействительна, уже использована или просрочена";
+        return response(HttpStatus.BAD_REQUEST, message, request, Map.of("token", message));
+    }
+
+    @ExceptionHandler({
+            org.springframework.web.multipart.MaxUploadSizeExceededException.class,
+            org.springframework.web.multipart.support.MissingServletRequestPartException.class
+    })
+    ResponseEntity<Api.ErrorResponse> invalidAvatarUpload(HttpServletRequest request) {
+        String message = "Передай файл изображения в поле file; максимальный размер — 2 МБ";
+        return response(HttpStatus.BAD_REQUEST, message, request, Map.of("file", message));
+    }
+
+    @ExceptionHandler(ru.medanalytics.search.SearchService.InvalidFilter.class)
+    ResponseEntity<Api.ErrorResponse> invalidSearch(
+            ru.medanalytics.search.SearchService.InvalidFilter ex,
+            HttpServletRequest request
+    ) {
+        return response(
+                HttpStatus.BAD_REQUEST, "Некорректные параметры поиска", request,
+                Map.of(ex.field(), ex.getMessage())
+        );
+    }
+
     private ResponseEntity<Api.ErrorResponse> response(
             HttpStatus status,
             String message,

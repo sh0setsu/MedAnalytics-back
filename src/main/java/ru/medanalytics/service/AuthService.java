@@ -68,6 +68,13 @@ public class AuthService {
             );
         }
 
+        if (!user.isEmailVerified()) {
+            throw new ApiException(
+                    HttpStatus.FORBIDDEN,
+                    "Email не подтверждён. Подтверди адрес или запроси новое письмо."
+            );
+        }
+
         Instant now = clock.instant();
 
         JwtClaimsSet claims = JwtClaimsSet.builder()

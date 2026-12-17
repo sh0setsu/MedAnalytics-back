@@ -54,6 +54,7 @@ public class TokenConfig {
 
                 boolean valid = users.findById(id)
                         .filter(u -> u.isActive()
+                                && u.isEmailVerified()
                                 && version != null
                                 && u.getTokenVersion() == version.longValue()
                                 && u.getRole().name().equals(role))

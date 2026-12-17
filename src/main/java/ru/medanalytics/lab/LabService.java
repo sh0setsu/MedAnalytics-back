@@ -201,14 +201,15 @@ public class LabService {
         departmentId();
 
         var row = repository.one("""
-            INSERT INTO lab_patient(full_name, address, phone)
-            VALUES (:name, :address, :phone)
+            INSERT INTO lab_patient(full_name, address, phone, created_by)
+            VALUES (:name, :address, :phone, :actor)
             RETURNING to_jsonb(lab_patient)::text
             """, Map.of(
                 "name", request.fullName().strip(),
                 "address", request.address().strip(),
-                "phone", request.phone().strip()
-        )).orElseThrow();
+                "phone", request.phone().strip(),
+                "actor", actor.id()
+            )).orElseThrow();
 
         audit.record("PATIENT_CREATED", "LAB_PATIENT", id(row));
         return row;

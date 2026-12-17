@@ -37,4 +37,13 @@ public class User {
 
     @Version
     private long version;
+
+    @Column(nullable = false)
+    private boolean emailVerified;
+
+    @Column(length = 254)
+    private String pendingEmail;
+
+    @Column(nullable = false, length = 2)
+    private String language = "ru";
 }

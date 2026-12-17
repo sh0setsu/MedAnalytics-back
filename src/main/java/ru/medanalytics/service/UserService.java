@@ -38,11 +38,16 @@ public class UserService implements UserOperations {
         }
 
         User user = new User();
+        if (!user.getEmail().equals(email)) {
+            user.setPendingEmail(null);
+            user.setEmailVerified(true);
+        }
         user.setEmail(email);
         user.setFullName(request.fullName().strip());
         user.setPasswordHash(encoder.encode(request.password()));
         user.setRole(request.role());
         user.setActive(true);
+        user.setEmailVerified(true);
 
         users.saveAndFlush(user);
         audit.record("USER_CREATED", "USER", user.getId());
