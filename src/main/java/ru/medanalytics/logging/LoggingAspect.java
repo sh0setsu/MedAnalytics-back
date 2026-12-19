@@ -14,6 +14,9 @@ public class LoggingAspect {
     @Around("""
     execution(public * ru.medanalytics.controller..*(..))
     || execution(public * ru.medanalytics.service..*(..))
+    || execution(public * ru.medanalytics.lab.LabController.*(..))
+    || execution(public * ru.medanalytics.lab.LabService.*(..))
+    || execution(public * ru.medanalytics.chat.ChatUserController.*(..))
     || bean(*Repository)
     """)
     public Object logLayer(ProceedingJoinPoint point) throws Throwable {
