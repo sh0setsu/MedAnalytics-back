@@ -23,6 +23,7 @@ import java.util.List;
 @Transactional
 @PreAuthorize("hasRole('DOCTOR')")
 public class WorkloadService {
+    private static final String ENTRY_ENTITY = "ENTRY";
 
     private final ShiftRepository shifts;
     private final EntryRepository entries;
@@ -45,7 +46,7 @@ public class WorkloadService {
         shift.setOpenedAt(clock.instant());
 
         shifts.saveAndFlush(shift);
-        audit.record("SHIFT_OPENED", "SHIFT", shift.getId());
+        audit.appendEvent("SHIFT_OPENED", "SHIFT", shift.getId());
 
         return Api.shift(shift);
     }
@@ -65,7 +66,7 @@ public class WorkloadService {
         if (shift.getClosedAt() == null) {
             shift.setClosedAt(clock.instant());
             shifts.saveAndFlush(shift);
-            audit.record("SHIFT_CLOSED", "SHIFT", id);
+            audit.appendEvent("SHIFT_CLOSED", "SHIFT", id);
         }
 
         return Api.shift(shift);
@@ -100,7 +101,7 @@ public class WorkloadService {
         entry.setQuantity(request.quantity());
 
         entries.saveAndFlush(entry);
-        audit.record("ENTRY_CREATED", "ENTRY", entry.getId());
+        audit.appendEvent("ENTRY_CREATED", ENTRY_ENTITY, entry.getId());
 
         return Api.entry(entry);
     }
@@ -116,7 +117,7 @@ public class WorkloadService {
         entry.setQuantity(request.quantity());
 
         entries.saveAndFlush(entry);
-        audit.record("ENTRY_UPDATED", "ENTRY", id);
+        audit.appendEvent("ENTRY_UPDATED", ENTRY_ENTITY, id);
 
         return Api.entry(entry);
     }
@@ -129,7 +130,7 @@ public class WorkloadService {
 
         entries.delete(entry);
         entries.flush();
-        audit.record("ENTRY_DELETED", "ENTRY", id);
+        audit.appendEvent("ENTRY_DELETED", ENTRY_ENTITY, id);
     }
 
     private WorkEntry requireEntry(Long id) {

@@ -12,6 +12,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import ru.medanalytics.dto.Api;
 import ru.medanalytics.service.UserOperations;
+import com.fasterxml.jackson.core.JsonProcessingException;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -73,15 +74,13 @@ public class UserCli implements CommandLineRunner {
                 output.write(json);
                 output.newLine();
                 output.flush();
-
-                System.out.println(json);
             }
         } finally {
             SecurityContextHolder.clearContext();
         }
     }
 
-    private Object execute(JsonNode command) throws Exception {
+    private Object execute(JsonNode command) throws JsonProcessingException {
         String operation = command.path("operation").asText();
         Long id = command.path("id").canConvertToLong()
                 ? command.path("id").longValue()

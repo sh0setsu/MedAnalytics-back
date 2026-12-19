@@ -54,7 +54,7 @@ public class WardService {
         apply(statistic, request);
 
         repository.saveAndFlush(statistic);
-        audit.record("WARD_CREATED", "WARD", statistic.getId());
+        audit.appendEvent("WARD_CREATED", "WARD", statistic.getId());
 
         return Api.ward(statistic);
     }
@@ -72,7 +72,7 @@ public class WardService {
 
         apply(statistic, request);
         repository.saveAndFlush(statistic);
-        audit.record("WARD_UPDATED", "WARD", id);
+        audit.appendEvent("WARD_UPDATED", "WARD", id);
 
         return Api.ward(statistic);
     }

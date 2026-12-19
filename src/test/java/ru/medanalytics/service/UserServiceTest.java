@@ -108,7 +108,7 @@ class UserServiceTest {
         verify(users).saveAndFlush(captor.capture());
 
         assertThat(captor.getValue().getPasswordHash()).isEqualTo("encoded");
-        verify(audit).record("USER_CREATED", "USER", 10L);
+        verify(audit).appendEvent("USER_CREATED", "USER", 10L);
     }
 
     @Test
@@ -278,7 +278,7 @@ class UserServiceTest {
 
         assertThat(target.isActive()).isFalse();
         assertThat(target.getTokenVersion()).isEqualTo(4);
-        verify(audit).record("USER_DEACTIVATED", "USER", 2L);
+        verify(audit).appendEvent("USER_DEACTIVATED", "USER", 2L);
     }
 
     @Test
@@ -343,7 +343,7 @@ class UserServiceTest {
 
         assertThat(target.getPasswordHash()).isEqualTo("new-hash");
         assertThat(target.getTokenVersion()).isEqualTo(4);
-        verify(audit).record("PASSWORD_CHANGED", "USER", 2L);
+        verify(audit).appendEvent("PASSWORD_CHANGED", "USER", 2L);
     }
 
     @Test

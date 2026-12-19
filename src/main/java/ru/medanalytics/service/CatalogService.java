@@ -37,7 +37,7 @@ public class CatalogService {
         apply(item, request);
 
         repository.saveAndFlush(item);
-        audit.record("CATALOG_CREATED", "CATALOG", item.getId());
+        audit.appendEvent("CATALOG_CREATED", "CATALOG", item.getId());
 
         return Api.catalog(item);
     }
@@ -57,7 +57,7 @@ public class CatalogService {
 
         apply(item, request);
         repository.saveAndFlush(item);
-        audit.record("CATALOG_UPDATED", "CATALOG", id);
+        audit.appendEvent("CATALOG_UPDATED", "CATALOG", id);
 
         return Api.catalog(item);
     }

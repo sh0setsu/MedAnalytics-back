@@ -38,10 +38,6 @@ public class UserService implements UserOperations {
         }
 
         User user = new User();
-        if (!user.getEmail().equals(email)) {
-            user.setPendingEmail(null);
-            user.setEmailVerified(true);
-        }
         user.setEmail(email);
         user.setFullName(request.fullName().strip());
         user.setPasswordHash(encoder.encode(request.password()));
@@ -50,8 +46,7 @@ public class UserService implements UserOperations {
         user.setEmailVerified(true);
 
         users.saveAndFlush(user);
-        audit.record("USER_CREATED", "USER", user.getId());
-
+        audit.appendEvent("USER_CREATED", "USER", user.getId());
         return Api.user(user);
     }
 
@@ -94,10 +89,15 @@ public class UserService implements UserOperations {
             throw ApiException.conflict("Email уже используется");
         }
 
-        boolean credentialsChanged =
-                user.getRole() != request.role()
-                        || user.isActive() != request.active()
-                        || !user.getEmail().equals(email);
+        boolean emailChanged = !Objects.equals(user.getEmail(), email);
+        boolean credentialsChanged = user.getRole() != request.role()
+                || user.isActive() != request.active()
+                || emailChanged;
+
+        if (emailChanged) {
+            user.setPendingEmail(null);
+            user.setEmailVerified(true);
+        }
 
         user.setEmail(email);
         user.setFullName(request.fullName().strip());
@@ -109,7 +109,7 @@ public class UserService implements UserOperations {
         }
 
         users.saveAndFlush(user);
-        audit.record("USER_UPDATED", "USER", id);
+        audit.appendEvent("USER_UPDATED", "USER", id);
 
         return Api.user(user);
     }
@@ -138,7 +138,7 @@ public class UserService implements UserOperations {
         user.setTokenVersion(user.getTokenVersion() + 1);
 
         users.saveAndFlush(user);
-        audit.record("USER_DEACTIVATED", "USER", id);
+        audit.appendEvent("USER_DEACTIVATED", "USER", id);
     }
 
     @Override
@@ -150,7 +150,7 @@ public class UserService implements UserOperations {
         user.setTokenVersion(user.getTokenVersion() + 1);
 
         users.saveAndFlush(user);
-        audit.record("PASSWORD_CHANGED", "USER", id);
+        audit.appendEvent("PASSWORD_CHANGED", "USER", id);
     }
 
     private User requireUser(Long id) {

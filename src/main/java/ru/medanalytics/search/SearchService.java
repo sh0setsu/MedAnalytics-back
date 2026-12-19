@@ -78,10 +78,16 @@ public class SearchService {
         )
         """;
 
-    public JsonNode search(
-            String rawQuery, String rawTypes, String rawAuthor,
-            String rawFrom, String rawTo, String sort, String rawPage, String rawSize
-    ) {
+    public JsonNode search(Filters filtersRequest) {
+        String rawQuery = filtersRequest.q();
+        String rawTypes = filtersRequest.type();
+        String rawAuthor = filtersRequest.author();
+        String rawFrom = filtersRequest.from();
+        String rawTo = filtersRequest.to();
+        String sort = filtersRequest.sort();
+        String rawPage = filtersRequest.page();
+        String rawSize = filtersRequest.size();
+
         String q = rawQuery == null ? "" : rawQuery.strip();
         if (q.length() < 2 || q.length() > 200) {
             throw new InvalidFilter("q", "Запрос должен содержать от 2 до 200 символов");
@@ -246,4 +252,9 @@ public class SearchService {
             return field;
         }
     }
+
+    public record Filters(
+            String q, String type, String author, String from, String to,
+            String sort, String page, String size
+    ) {}
 }

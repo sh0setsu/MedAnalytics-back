@@ -29,6 +29,7 @@ import static ru.medanalytics.exception.ApiException.*;
 @Transactional
 public class AccountService {
     private static final SecureRandom RANDOM = new SecureRandom();
+    private static final String REGISTER_KIND = "REGISTER";
 
     private final UserRepository users;
     private final PasswordEncoder encoder;
@@ -53,8 +54,8 @@ public class AccountService {
         user.setEmailVerified(false);
         users.saveAndFlush(user);
 
-        issue(user, "REGISTER", email);
-        audit.record("ACCOUNT_REGISTERED", "USER", user.getId());
+        issue(user, REGISTER_KIND, email);
+        audit.appendEvent("ACCOUNT_REGISTERED", "USER", user.getId());
         return new AccountApi.RegisterResponse(
                 email, "Проверь почту для подтверждения адреса."
         );
@@ -80,7 +81,7 @@ public class AccountService {
 
         users.lockById(ids.getFirst()).filter(User::isActive).ifPresent(user -> {
             if (email.equals(user.getEmail()) && !user.isEmailVerified()) {
-                issue(user, "REGISTER", email);
+                issue(user, REGISTER_KIND, email);
             } else if (email.equals(user.getPendingEmail())) {
                 issue(user, "CHANGE", email);
             }
@@ -109,7 +110,7 @@ public class AccountService {
                         rs.getLong("id"), rs.getString("kind"), rs.getString("new_email")
                 )).optional().orElseThrow(InvalidToken::new);
 
-        if ("REGISTER".equals(entry.kind())) {
+        if (REGISTER_KIND.equals(entry.kind())) {
             if (user.isEmailVerified()) {
                 throw new InvalidToken();
             }
@@ -154,7 +155,7 @@ public class AccountService {
 
         user.setFullName(request.fullName().strip());
         users.saveAndFlush(user);
-        audit.record("PROFILE_UPDATED", "USER", user.getId());
+        audit.appendEvent("PROFILE_UPDATED", "USER", user.getId());
         return profile(user);
     }
 

@@ -23,6 +23,12 @@ import static ru.medanalytics.exception.ApiException.*;
 @RequiredArgsConstructor
 @Transactional
 public class LabService {
+    private static final String TEMPLATE_ENTITY = "LAB_TEMPLATE";
+    private static final String AUTHOR_PARAM = "author";
+    private static final String ACTIVE_FIELD = "active";
+    private static final String DEFINITION_FIELD = "definition";
+    private static final String DEPARTMENT_PARAM = "department";
+
     private final LabRepository repository;
     private final CurrentActor actor;
     private final AuditService audit;
@@ -35,7 +41,7 @@ public class LabService {
             RETURNING to_jsonb(lab_department)::text
             """, Map.of("name", request.name().strip())).orElseThrow();
 
-        audit.record("DEPARTMENT_CREATED", "DEPARTMENT", id(row));
+        audit.appendEvent("DEPARTMENT_CREATED", "DEPARTMENT", id(row));
         return row;
     }
 
@@ -54,7 +60,7 @@ public class LabService {
             FROM app_user WHERE id = :id FOR UPDATE
             """, Map.of("id", userId)).orElseThrow(() -> notFound("Пользователь"));
 
-        if (!user.path("active").asBoolean()
+        if (!user.path(ACTIVE_FIELD).asBoolean()
                 || !Set.of("DOCTOR", "STATISTICIAN").contains(user.path("role").asText())) {
             throw badRequest("Назначить можно только активного врача или медсестру");
         }
@@ -74,7 +80,7 @@ public class LabService {
             """, Map.of("userId", userId, "departmentId", request.departmentId()))
                 .orElseThrow();
 
-        audit.record("EMPLOYEE_ASSIGNED", "USER", userId);
+        audit.appendEvent("EMPLOYEE_ASSIGNED", "USER", userId);
         return row;
     }
 
@@ -86,7 +92,7 @@ public class LabService {
             """, Map.of("kind", request.kind().name(), "name", request.name().strip()))
                 .orElseThrow();
 
-        audit.record("LAB_ITEM_CREATED", "LAB_ITEM", id(row));
+        audit.appendEvent("LAB_ITEM_CREATED", "LAB_ITEM", id(row));
         return row;
     }
 
@@ -95,10 +101,10 @@ public class LabService {
         var row = repository.one("""
             UPDATE lab_item SET active = :active WHERE id = :id
             RETURNING to_jsonb(lab_item)::text
-            """, Map.of("active", active, "id", itemId))
+            """, Map.of(ACTIVE_FIELD, active, "id", itemId))
                 .orElseThrow(() -> notFound("Позиция справочника"));
 
-        audit.record("LAB_ITEM_UPDATED", "LAB_ITEM", itemId);
+        audit.appendEvent("LAB_ITEM_UPDATED", "LAB_ITEM", itemId);
         return row;
     }
 
@@ -132,14 +138,14 @@ public class LabService {
             VALUES (:department, :author, :name, CAST(:definition AS jsonb), :units)
             RETURNING to_jsonb(lab_template)::text
             """, Map.of(
-                "department", department,
-                "author", actor.id(),
+                DEPARTMENT_PARAM, department,
+                AUTHOR_PARAM, actor.id(),
                 "name", request.name().strip(),
-                "definition", definition.json(),
+                DEFINITION_FIELD, definition.json(),
                 "units", definition.units()
         )).orElseThrow();
 
-        audit.record("TEMPLATE_CREATED", "LAB_TEMPLATE", id(row));
+        audit.appendEvent("TEMPLATE_CREATED", TEMPLATE_ENTITY, id(row));
         return row;
     }
 
@@ -148,7 +154,7 @@ public class LabService {
         long department = departmentId();
         var old = lockTemplate(templateId, department);
 
-        if (!old.path("active").asBoolean()) {
+        if (!old.path(ACTIVE_FIELD).asBoolean()) {
             throw conflict("Шаблон архивирован");
         }
 
@@ -167,13 +173,13 @@ public class LabService {
             RETURNING to_jsonb(lab_template)::text
             """, Map.of(
                 "id", templateId,
-                "department", department,
+                DEPARTMENT_PARAM, department,
                 "name", request.name().strip(),
-                "definition", definition.json(),
+                DEFINITION_FIELD, definition.json(),
                 "units", definition.units()
         )).orElseThrow();
 
-        audit.record("TEMPLATE_UPDATED", "LAB_TEMPLATE", templateId);
+        audit.appendEvent("TEMPLATE_UPDATED", TEMPLATE_ENTITY, templateId);
         return row;
     }
 
@@ -182,7 +188,7 @@ public class LabService {
         long department = departmentId();
         var old = lockTemplate(templateId, department);
 
-        if (!old.path("active").asBoolean()) {
+        if (!old.path(ACTIVE_FIELD).asBoolean()) {
             return;
         }
 
@@ -191,9 +197,9 @@ public class LabService {
             UPDATE lab_template SET active = false, version = version + 1
             WHERE id = :id AND department_id = :department
             RETURNING to_jsonb(lab_template)::text
-            """, Map.of("id", templateId, "department", department)).orElseThrow();
+            """, Map.of("id", templateId,  DEPARTMENT_PARAM, department)).orElseThrow();
 
-        audit.record("TEMPLATE_ARCHIVED", "LAB_TEMPLATE", templateId);
+        audit.appendEvent("TEMPLATE_ARCHIVED", TEMPLATE_ENTITY, templateId);
     }
 
     @PreAuthorize("hasRole('STATISTICIAN')")
@@ -211,7 +217,7 @@ public class LabService {
                 "actor", actor.id()
             )).orElseThrow();
 
-        audit.record("PATIENT_CREATED", "LAB_PATIENT", id(row));
+        audit.appendEvent("PATIENT_CREATED", "LAB_PATIENT", id(row));
         return row;
     }
 
@@ -239,7 +245,7 @@ public class LabService {
         long department = departmentId();
         var template = lockTemplate(request.templateId(), department);
 
-        if (!template.path("active").asBoolean()) {
+        if (!template.path(ACTIVE_FIELD).asBoolean()) {
             throw conflict("Шаблон архивирован");
         }
 
@@ -250,7 +256,7 @@ public class LabService {
         }
 
         // Нельзя начать новое исследование, если позиция шаблона отключена.
-        validateSnapshotItems(template.path("definition"));
+        validateSnapshotItems(template.path(DEFINITION_FIELD));
 
         var row = repository.one("""
             INSERT INTO lab_study(
@@ -264,12 +270,12 @@ public class LabService {
             RETURNING to_jsonb(lab_study)::text
             """, Map.of(
                 "patientId", request.patientId(),
-                "author", actor.id(),
+                AUTHOR_PARAM, actor.id(),
                 "templateId", request.templateId(),
-                "department", department
+                DEPARTMENT_PARAM, department
         )).orElseThrow();
 
-        audit.record("STUDY_CREATED", "LAB_STUDY", id(row));
+        audit.appendEvent("STUDY_CREATED", "LAB_STUDY", id(row));
         return row;
     }
 
@@ -279,7 +285,7 @@ public class LabService {
         return repository.one("""
             SELECT to_jsonb(s)::text FROM lab_study s
             WHERE s.id = :id AND s.department_id = :department
-            """, Map.of("id", studyId, "department", departmentId()))
+            """, Map.of("id", studyId, DEPARTMENT_PARAM, departmentId()))
                 .orElseThrow(() -> notFound("Исследование"));
     }
 
@@ -290,7 +296,7 @@ public class LabService {
             SELECT to_jsonb(s)::text FROM lab_study s
             WHERE s.department_id = :department
             ORDER BY s.id DESC LIMIT :size OFFSET :offset
-            """, Map.of("department", departmentId(),
+            """, Map.of(DEPARTMENT_PARAM, departmentId(),
                 "size", size, "offset", (long) page * size));
     }
 
@@ -302,14 +308,14 @@ public class LabService {
             SELECT to_jsonb(s)::text FROM lab_study s
             WHERE s.id = :id AND s.department_id = :department
             FOR UPDATE
-            """, Map.of("id", studyId, "department", department))
+            """, Map.of("id", studyId, DEPARTMENT_PARAM, department))
                 .orElseThrow(() -> notFound("Исследование"));
 
         if (!study.path("completed_at").isNull()) {
             throw conflict("Исследование уже завершено");
         }
 
-        validateResults(study.path("definition").path("fields"), request.results());
+        validateResults(study.path(DEFINITION_FIELD).path("fields"), request.results());
 
         var row = repository.one("""
             UPDATE lab_study
@@ -319,13 +325,13 @@ public class LabService {
             RETURNING to_jsonb(lab_study)::text
             """, Map.of(
                 "id", studyId,
-                "department", department,
+                DEPARTMENT_PARAM, department,
                 "results", repository.json(request.results()),
                 "completedAt", OffsetDateTime.now(clock),
-                "author", actor.id()
+                AUTHOR_PARAM, actor.id()
         )).orElseThrow();
 
-        audit.record("STUDY_COMPLETED", "LAB_STUDY", studyId);
+        audit.appendEvent("STUDY_COMPLETED", "LAB_STUDY", studyId);
         return row;
     }
 
@@ -390,7 +396,7 @@ public class LabService {
             SELECT to_jsonb(t)::text FROM lab_template t
             WHERE t.id = :id AND t.department_id = :department
             FOR UPDATE
-            """, Map.of("id", templateId, "department", department))
+            """, Map.of("id", templateId, DEPARTMENT_PARAM, department))
                 .orElseThrow(() -> notFound("Шаблон"));
     }
 

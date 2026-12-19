@@ -23,7 +23,9 @@ public class SearchController {
             @RequestParam(defaultValue = "0") String page,
             @RequestParam(defaultValue = "10") String size
     ) {
-        return search.search(q, type, author, from, to, sort, page, size);
+        return search.search(new SearchService.Filters(
+                q, type, author, from, to, sort, page, size
+        ));
     }
 
     @GetMapping("/authors")

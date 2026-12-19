@@ -21,14 +21,16 @@ public class AuditService {
     private final Clock clock;
 
     @Transactional
-    public void record(String action, String type, Long id) {
-        recordAs(actor.optionalId(), action, type, id);
+    public void appendEvent(String action, String type, Long id) {
+        saveEvent(actor.optionalId(), action, type, id);
     }
 
     @Transactional
-    public void recordAs(
-            Long actorId, String action, String type, Long id
-    ) {
+    public void recordAs(Long actorId, String action, String type, Long id) {
+        saveEvent(actorId, action, type, id);
+    }
+
+    private void saveEvent(Long actorId, String action, String type, Long id) {
         AuditEvent event = new AuditEvent();
         event.setOccurredAt(clock.instant());
         event.setActorId(actorId);

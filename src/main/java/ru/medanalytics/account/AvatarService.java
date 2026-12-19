@@ -10,6 +10,8 @@ import javax.imageio.ImageIO;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Locale;
+import java.util.Arrays;
+import java.util.Objects;
 
 import static ru.medanalytics.exception.ApiException.badRequest;
 import static ru.medanalytics.exception.ApiException.notFound;
@@ -102,5 +104,33 @@ public class AvatarService {
         }
     }
 
-    public record Image(String contentType, byte[] data) {}
+    public record Image(String contentType, byte[] data) {
+        public Image {
+            data = Objects.requireNonNull(data, "data").clone();
+        }
+
+        @Override
+        public byte[] data() {
+            return data.clone();
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            return this == other
+                    || (other instanceof Image(String otherContentType, byte[] otherData)
+                    && Objects.equals(contentType, otherContentType)
+                    && Arrays.equals(data, otherData));
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * Objects.hashCode(contentType) + Arrays.hashCode(data);
+        }
+
+        @Override
+        public String toString() {
+            return "Image[contentType=" + contentType
+                    + ", sizeBytes=" + data.length + "]";
+        }
+    }
 }

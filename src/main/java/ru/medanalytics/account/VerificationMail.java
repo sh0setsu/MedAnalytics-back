@@ -24,8 +24,16 @@ public class VerificationMail {
             @Value("${app.account.mail-from}") String from
     ) {
         this.mail = mail;
-        this.frontendUrl = frontendUrl.replaceAll("/+$", "");
+        this.frontendUrl = removeTrailingSlashes(frontendUrl);
         this.from = from;
+    }
+
+    private static String removeTrailingSlashes(String url) {
+        int end = url.length();
+        while (end > 0 && url.charAt(end - 1) == '/') {
+            end--;
+        }
+        return url.substring(0, end);
     }
 
     @Async

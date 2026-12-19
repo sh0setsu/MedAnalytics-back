@@ -114,7 +114,7 @@ public class AuthService {
         User user = requireCurrentUser();
         user.setTokenVersion(user.getTokenVersion() + 1);
         users.saveAndFlush(user);
-        audit.record("LOGOUT_ALL_SESSIONS", "USER", user.getId());
+        audit.appendEvent("LOGOUT_ALL_SESSIONS", "USER", user.getId());
     }
 
     private User requireCurrentUser() {
