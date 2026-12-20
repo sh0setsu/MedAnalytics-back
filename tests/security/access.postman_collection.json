@@ -1,0 +1,216 @@
+{
+  "info": {
+    "name": "MedAnalytics OWASP Access Tests",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Обязательный минимум автотестов доступа (401 без токена, 403 чужая роль, 403/404 IDOR)."
+  },
+  "variable": [
+    { "key": "api", "value": "http://backend:8080" },
+    { "key": "adminEmail", "value": "admin@example.org" },
+    { "key": "doctorAEmail", "value": "doctor.a@example.org" },
+    { "key": "doctorBEmail", "value": "doctor.b@example.org" },
+    { "key": "statEmail", "value": "stat@example.org" },
+    { "key": "pwd", "value": "ChangeMe123!" },
+    { "key": "adminToken", "value": "" },
+    { "key": "doctorAToken", "value": "" },
+    { "key": "doctorBToken", "value": "" },
+    { "key": "statToken", "value": "" },
+    { "key": "shiftIdA", "value": "" },
+    { "key": "templateIdA", "value": "" },
+    { "key": "userIdA", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. NoToken -> 401",
+      "item": [
+        {
+          "name": "NoToken: GET /api/v1/auth/me (401)",
+          "request": { "method": "GET", "url": "{{api}}/api/v1/auth/me" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('401 without token', () => pm.response.to.have.status(401));"] } }]
+        },
+        {
+          "name": "NoToken: GET /api/v1/users (401)",
+          "request": { "method": "GET", "url": "{{api}}/api/v1/users" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('401 without token', () => pm.response.to.have.status(401));"] } }]
+        },
+        {
+          "name": "NoToken: GET /api/v1/audit (401)",
+          "request": { "method": "GET", "url": "{{api}}/api/v1/audit" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('401 without token', () => pm.response.to.have.status(401));"] } }]
+        },
+        {
+          "name": "NoToken: GET /api/v1/shifts (401)",
+          "request": { "method": "GET", "url": "{{api}}/api/v1/shifts" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('401 without token', () => pm.response.to.have.status(401));"] } }]
+        },
+        {
+          "name": "NoToken: GET /api/v1/lab/patients (401)",
+          "request": { "method": "GET", "url": "{{api}}/api/v1/lab/patients" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('401 without token', () => pm.response.to.have.status(401));"] } }]
+        },
+        {
+          "name": "NoToken: GET /api/v1/search (401)",
+          "request": { "method": "GET", "url": "{{api}}/api/v1/search?q=test" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('401 without token', () => pm.response.to.have.status(401));"] } }]
+        }
+      ]
+    },
+    {
+      "name": "2. Auth: Login test users",
+      "item": [
+        {
+          "name": "Login: ADMIN",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"email\":\"{{adminEmail}}\",\"password\":\"{{pwd}}\"}" },
+            "url": "{{api}}/api/v1/auth/login"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 admin login', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('adminToken', pm.response.json().accessToken || pm.response.json().token);"
+          ] } }]
+        },
+        {
+          "name": "Login: DOCTOR A",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"email\":\"{{doctorAEmail}}\",\"password\":\"{{pwd}}\"}" },
+            "url": "{{api}}/api/v1/auth/login"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 doctorA login', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('doctorAToken', pm.response.json().accessToken || pm.response.json().token);",
+            "if (pm.response.json().user && pm.response.json().user.id) pm.collectionVariables.set('userIdA', pm.response.json().user.id);"
+          ] } }]
+        },
+        {
+          "name": "Login: DOCTOR B",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"email\":\"{{doctorBEmail}}\",\"password\":\"{{pwd}}\"}" },
+            "url": "{{api}}/api/v1/auth/login"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 doctorB login', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('doctorBToken', pm.response.json().accessToken || pm.response.json().token);"
+          ] } }]
+        },
+        {
+          "name": "Login: STATISTICIAN",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"email\":\"{{statEmail}}\",\"password\":\"{{pwd}}\"}" },
+            "url": "{{api}}/api/v1/auth/login"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 stat login', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('statToken', pm.response.json().accessToken || pm.response.json().token);"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "3. RBAC / BFLA -> 403",
+      "item": [
+        {
+          "name": "RBAC: DOCTOR GET /api/v1/users (403)",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{doctorAToken}}" }], "url": "{{api}}/api/v1/users" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('403 for DOCTOR', () => pm.response.to.have.status(403));"] } }]
+        },
+        {
+          "name": "RBAC: DOCTOR GET /api/v1/audit (403)",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{doctorAToken}}" }], "url": "{{api}}/api/v1/audit" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('403 for DOCTOR', () => pm.response.to.have.status(403));"] } }]
+        },
+        {
+          "name": "RBAC: DOCTOR GET /api/v1/lab/patients (403)",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{doctorAToken}}" }], "url": "{{api}}/api/v1/lab/patients" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('403 for DOCTOR', () => pm.response.to.have.status(403));"] } }]
+        },
+        {
+          "name": "RBAC: DOCTOR POST /api/v1/catalog (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{doctorAToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"code\":\"SEC_TEST\",\"name\":\"Test\"}" },
+            "url": "{{api}}/api/v1/catalog"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('403 for DOCTOR', () => pm.response.to.have.status(403));"] } }]
+        },
+        {
+          "name": "RBAC: STATISTICIAN GET /api/v1/shifts (403)",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{statToken}}" }], "url": "{{api}}/api/v1/shifts" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('403 for STATISTICIAN', () => pm.response.to.have.status(403));"] } }]
+        },
+        {
+          "name": "RBAC: ADMIN GET /api/v1/lab/templates (403)",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{api}}/api/v1/lab/templates" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('403 for ADMIN', () => pm.response.to.have.status(403));"] } }]
+        }
+      ]
+    },
+    {
+      "name": "4. IDOR / BOLA (doctorB vs doctorA)",
+      "item": [
+        {
+          "name": "Setup: DOCTOR A create shift or read existing ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{doctorAToken}}" }],
+            "url": "{{api}}/api/v1/shifts"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 doctorA shifts', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json();",
+            "const list = Array.isArray(body) ? body : (body.items || body.content || []);",
+            "if (list.length > 0) pm.collectionVariables.set('shiftIdA', list[0].id);"
+          ] } }]
+        },
+        {
+          "name": "IDOR: DOCTOR B read DOCTOR A shift entries (403 or 404)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{doctorBToken}}" }],
+            "url": "{{api}}/api/v1/shifts/{{shiftIdA}}/entries"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('403 or 404 for foreign shift', () => pm.expect(pm.response.code).to.be.oneOf([403, 404]));"
+          ] } }]
+        },
+        {
+          "name": "IDOR: DOCTOR B close DOCTOR A shift (403 or 404)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{doctorBToken}}" }],
+            "url": "{{api}}/api/v1/shifts/{{shiftIdA}}/close"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('403 or 404 for closing foreign shift', () => pm.expect(pm.response.code).to.be.oneOf([403, 404]));"
+          ] } }]
+        },
+        {
+          "name": "MassAssignment: DOCTOR sends role=ADMIN to PUT /users/me (400)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{doctorAToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"fullName\":\"Test\",\"role\":\"ADMIN\"}" },
+            "url": "{{api}}/api/v1/users/me"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('400 unknown property blocked', () => pm.response.to.have.status(400));"
+          ] } }]
+        }
+      ]
+    }
+  ]
+}
