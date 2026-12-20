@@ -1,6 +1,7 @@
 services:
   db:
-    image: postgres:16
+    build:
+      context: ./docker/db
     environment:
       POSTGRES_DB: medanalytics
       POSTGRES_USER: ${DB_USER}
@@ -26,6 +27,14 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       CORS_ORIGINS: ${CORS_ORIGINS}
+      FRONTEND_PUBLIC_URL: ${FRONTEND_PUBLIC_URL:-http://localhost:5173}
+      SMTP_HOST: ${SMTP_HOST:-localhost}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_AUTH: ${SMTP_AUTH:-false}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@medanalytics.test}
     ports:
       - "8080:8080"
     volumes:
@@ -34,6 +43,14 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ../MedAnalytics-front
+      dockerfile: Dockerfile
+    ports:
+      - "5173:80"
     restart: unless-stopped
 
 volumes:
